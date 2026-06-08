@@ -46,6 +46,7 @@ class M3FM(nn.Module):
             num_head_dict=None,
             task_head_map_dict=None,
             num_task_registers=3,
+            survival_task_names=None,
             **kwargs,
     ):
         super().__init__()
@@ -121,6 +122,7 @@ class M3FM(nn.Module):
                                       task_base_dict,
                                       task_enforce,
                                       max_followup,
+                                      survival_task_names,
                                       )
 
         self.drop_dict = drop_dict
@@ -128,48 +130,57 @@ class M3FM(nn.Module):
         self.drop_path_dict = drop_path_dict
         self.drop_path_dict_ta = drop_path_dict_ta
 
+    def _get_device(self, data_dict):
+        if 'device' in data_dict:
+            return torch.device(data_dict['device'])
+        if torch.cuda.is_available():
+            return torch.device('cuda:{}'.format(data_dict.get('gpu', 0)))
+        return torch.device('cpu')
+
     def load_data(self, data_dict):
+        device = self._get_device(data_dict)
+        non_blocking = device.type == 'cuda'
 
         if 'data' in data_dict.keys():
-            data = data_dict['data'].to(torch.float32).cuda(data_dict['gpu'], non_blocking=True)
+            data = data_dict['data'].to(device=device, dtype=torch.float32, non_blocking=non_blocking)
             data = data.reshape([data.shape[0] * data.shape[1], 1, data.shape[2], data.shape[3], data.shape[4]])
             data_dict['data'] = data
 
         if 'size_embed' in data_dict.keys():
-            size_embed = data_dict['size_embed'].to(torch.float32).cuda(data_dict['gpu'], non_blocking=True)
+            size_embed = data_dict['size_embed'].to(device=device, dtype=torch.float32, non_blocking=non_blocking)
             size_embed = size_embed.reshape(size_embed.shape[0] * size_embed.shape[1], 1, size_embed.shape[-1])
             data_dict['size_embed'] = size_embed
 
         if 'txt_ids' in data_dict.keys():
-            txt_ids = data_dict['txt_ids'].to(torch.long).cuda(data_dict['gpu'], non_blocking=True)
+            txt_ids = data_dict['txt_ids'].to(device=device, dtype=torch.long, non_blocking=non_blocking)
             txt_ids = txt_ids.reshape(txt_ids.shape[0] * txt_ids.shape[1], txt_ids.shape[-1])
             data_dict['txt_ids'] = txt_ids
-            txt_mask = data_dict['txt_mask'].to(torch.long).cuda(data_dict['gpu'], non_blocking=True)
+            txt_mask = data_dict['txt_mask'].to(device=device, dtype=torch.long, non_blocking=non_blocking)
             txt_mask = txt_mask.reshape(txt_ids.shape)
             data_dict['txt_mask'] = txt_mask
 
         if 'questions_ids' in data_dict.keys():
-            questions_ids = data_dict['questions_ids'].to(torch.long).cuda(data_dict['gpu'], non_blocking=True)
+            questions_ids = data_dict['questions_ids'].to(device=device, dtype=torch.long, non_blocking=non_blocking)
             questions_ids = questions_ids.reshape(questions_ids.shape[0] * questions_ids.shape[1],
                                                   questions_ids.shape[-1])
             data_dict['questions_ids'] = questions_ids
-            questions_mask = data_dict['questions_mask'].to(torch.long).cuda(data_dict['gpu'], non_blocking=True)
+            questions_mask = data_dict['questions_mask'].to(device=device, dtype=torch.long, non_blocking=non_blocking)
             questions_mask = questions_mask.reshape(questions_ids.shape)
             data_dict['questions_mask'] = questions_mask
 
         if 'label_mask' in data_dict.keys():
-            label_mask = data_dict['label_mask'].to(torch.float32).cuda(data_dict['gpu'], non_blocking=True)
+            label_mask = data_dict['label_mask'].to(device=device, dtype=torch.float32, non_blocking=non_blocking)
             label_mask = label_mask.reshape(label_mask.shape[0] * label_mask.shape[1], label_mask.shape[-1])
             data_dict['label_mask'] = label_mask
 
         if 'answers_dict' in data_dict.keys():
             for k, v in data_dict['answers_dict'].items():
-                v = v.cuda(data_dict['gpu'], non_blocking=True)
+                v = v.to(device=device, non_blocking=non_blocking)
                 v = v.reshape(v.shape[0] * v.shape[1], v.shape[-1])
                 data_dict['answers_dict'][k] = v
 
         if 'att_mask' in data_dict.keys():
-            att_mask = data_dict['att_mask'].to(torch.long).cuda(data_dict['gpu'], non_blocking=True)
+            att_mask = data_dict['att_mask'].to(device=device, dtype=torch.long, non_blocking=non_blocking)
             att_mask = att_mask.reshape(att_mask.shape[0] * att_mask.shape[1], att_mask.shape[-1])
             data_dict['att_mask'] = att_mask
 
@@ -210,6 +221,8 @@ class M3FM(nn.Module):
 
     def pred_embeds(self, data_dict):
         drop, drop_ta, drop_path, drop_path_ta = self.get_drop(data_dict['data_name'][0])
+        device = self._get_device(data_dict)
+        non_blocking = device.type == 'cuda'
 
         if 'attn_hook' in data_dict.keys():
             attn_hook = data_dict['attn_hook']
@@ -234,7 +247,7 @@ class M3FM(nn.Module):
                 else:
                     size_embed = None
             else:
-                imgs = torch.zeros((1, 1, 4, 4, 4)).to(torch.float32).cuda(data_dict['gpu'], non_blocking=True)
+                imgs = torch.zeros((1, 1, 4, 4, 4), dtype=torch.float32).to(device, non_blocking=non_blocking)
                 size_embed = None
 
             self.ims = (imgs.shape[2], imgs.shape[3], imgs.shape[4])
@@ -245,8 +258,10 @@ class M3FM(nn.Module):
 
             if 'data' not in data_dict.keys():
                 assert 'txt_ids' in data_dict.keys()
-                img_embeds = (torch.zeros((data_dict['txt_ids'].shape[0], 9, self.embed_dim_img)).to(
-                    torch.float32).cuda(data_dict['gpu'], non_blocking=True) + img_embeds) * 0.0
+                img_embeds = (
+                    torch.zeros((data_dict['txt_ids'].shape[0], 9, self.embed_dim_img),
+                                dtype=torch.float32).to(device, non_blocking=non_blocking) + img_embeds
+                ) * 0.0
                 input_size = (2, 2, 2)
                 self.window_size = None
                 self.window_block_indexes = ()

@@ -1,0 +1,10 @@
+Dataset,Target,Our Result,Comparable Literature Result
+NSCLC-Radiomics / LUNG1,2-year mortality,AUROC: 0.715,"AUROC: 0.67 +/- 0.03 (Braghetto et al. 2022, Scientific Reports)"
+NSCLC-Radiomics / LUNG1,6-year survival,Mean AUROC: 0.670,"C-index: 0.65-0.69 (Aerts et al. 2014, Nature Communications)"
+NSCLC-Radiomics / LUNG1,Follow-up death event,AUROC: 0.631,"AUROC: 0.67 +/- 0.03 (Braghetto et al. 2022, Scientific Reports)"
+NSCLC-Radiomics / LUNG1,Histology,Weighted OVR AUROC: 0.652,"AUROC: 0.72 (Wu et al. 2016, Frontiers in Oncology)"
+NSCLC-Radiomics / LUNG1,Overall clinical stage,Weighted OVR AUROC: 0.693,"AUROC: 0.84 +/- 0.03 (Ubaldi et al. 2021, Physica Medica)"
+LIDC-IDRI,High nodule burden,AUROC: 0.659,"CPM: 0.929 (Li et al. 2025, Scientific Reports)"
+LIDC-IDRI,Large nodule >=3 mm,AUROC: 0.657,"CPM: 0.929 (Li et al. 2025, Scientific Reports)"
+LIDC-IDRI,XML max malignancy binary,AUROC: 0.826,"AUROC: 0.949 +/- 0.007 (Hancock et al. 2016, Journal of Medical Imaging)"
+LIDC-IDRI,Patient diagnosis malignant,AUROC: 0.707,"AUROC: 0.949 +/- 0.007 (Hancock et al. 2016, Journal of Medical Imaging)"

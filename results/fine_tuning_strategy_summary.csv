@@ -1,0 +1,5 @@
+Dataset Size,What to Train,When to Use,Main Benefit,Main Risk
+Small dataset,Final prediction layer only,First test or limited patient numbers,Fast and lowest overfitting risk,May miss disease-specific patterns
+Moderate dataset,Prediction layer plus task-adaptation layers,Best default for most internal clinical datasets,Better task fit without changing the whole model,Still needs careful validation
+Large high-quality dataset,More of the model including image/text encoders,Strong labels and clear domain shift,Can improve performance the most,More compute and higher overfitting risk
+Clinical deployment path,Compare simple to more complex tuning,Before using on internal data,Shows whether extra tuning really helps,Requires held-out validation set

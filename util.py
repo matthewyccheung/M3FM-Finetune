@@ -1,9 +1,12 @@
 import importlib.util
+import os
 import sys
+from pathlib import Path
 import numpy as np
 from models.text_tokenizer import TextTokenizer
-txt_tokenizer = TextTokenizer('demo_data/vocab.json',
-                              'demo_data/merges.txt')
+demo_data_dir = Path(os.environ.get('M3FM_DEMO_DATA_DIR', 'demo_data'))
+txt_tokenizer = TextTokenizer(str(demo_data_dir / 'vocab.json'),
+                              str(demo_data_dir / 'merges.txt'))
 
 
 def import_py_file(path):

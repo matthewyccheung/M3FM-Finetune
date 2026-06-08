@@ -75,6 +75,10 @@ Here ```txt_html``` is the clinical text with heatmap colors the in HTML format,
 
 Check [inference_demo_note.ipynb](https://github.com/niuchuangnn/M3FM/blob/main/inference_demo_note.ipynb) for visualization with both CT and clinical text.
 
+## Fine-tuning
+
+Use `finetune_m3fm.py` to fine-tune the released model weights on a CSV manifest of CT volumes, voxel spacing, crop coordinates, clinical text, prompts, and labels. See [FINETUNE.md](FINETUNE.md) for the exact data format and example commands.
+
 ## License
 This project is under the MIT license. See [LICENSE](LICENSE) for details.
 

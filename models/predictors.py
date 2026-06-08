@@ -71,6 +71,7 @@ class MTHead(nn.Module):
             task_base_dict,
             task_enforce,
             max_followup=6,
+            survival_task_names=None,
     ):
         super().__init__()
         assert head_dim_dict is not None
@@ -94,6 +95,7 @@ class MTHead(nn.Module):
             self.__setattr__(kh, head_k)
 
         self.hazard_layer = Hazard_Layer(max_followup)
+        self.survival_task_names = set(survival_task_names or ['cancer_risk'])
 
         assert loss_weight_dict is not None
         self.loss_weight_dict = loss_weight_dict
@@ -145,7 +147,7 @@ class MTHead(nn.Module):
                 out_kt = out_kh[:, dim_s:dim_e]
                 B = out_kt.shape[0]
                 out_kt = out_kt.reshape([B, num_head, -1])
-                if kt == 'cancer_risk':
+                if kt in self.survival_task_names:
                     out_kt = out_kt.reshape([B * num_head, -1])
                     out_kt = self.hazard_layer(out_kt)
                     out_kt = out_kt.reshape([B, num_head, -1])
@@ -184,7 +186,7 @@ class MTHead(nn.Module):
 
             task_logit = task_logit.reshape([task_logit.shape[0] * num_head, task_logit.shape[2]])
 
-            if k == 'cancer_risk':
+            if k in self.survival_task_names:
                 targets = targets.reshape([targets.shape[0] * num_head, targets.shape[2]])
                 label_mask = data_dict['label_mask']
                 label_mask = label_mask.unsqueeze(dim=1).repeat(1, num_head, 1)
@@ -208,13 +210,18 @@ class MTHead(nn.Module):
 
             else:
                 targets = targets.reshape([targets.shape[0] * num_head, ])
-
-                loss_k = F.cross_entropy(
+                loss_raw = F.cross_entropy(
                     task_logit,
                     targets,
                     weight=torch.FloatTensor(self.loss_weight_dict[k]).to(task_logit),
                     ignore_index=-100,
+                    reduction='none',
                 )
+                valid = targets != -100
+                if torch.any(valid):
+                    loss_k = loss_raw[valid].mean()
+                else:
+                    loss_k = loss_raw.sum() * 0.0
                 loss_weight = self.get_loss_weight(k, loss_k.item(), loss_weight)
                 loss_all = loss_all + loss_k * loss_weight
 
@@ -230,7 +237,7 @@ class MTHead(nn.Module):
         output_dict = {}
         for k in keys_task:
             task_logit = logits[k]
-            if k == 'cancer_risk':
+            if k in self.survival_task_names:
                 output_dict[k] = F.sigmoid(task_logit)
             elif k == 'clinical_number':
                 task_logit = task_logit.reshape(task_logit.shape[0], task_logit.shape[1], 10, -1)

@@ -1,6 +1,10 @@
 import torch
 import torch.nn as nn
-from fairscale.nn.checkpoint import checkpoint_wrapper
+try:
+    from fairscale.nn.checkpoint import checkpoint_wrapper
+except ImportError:
+    def checkpoint_wrapper(module):
+        return module
 from models.util import Dropout, DropPathV2, MlpDrop
 
 
