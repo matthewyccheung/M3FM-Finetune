@@ -1,3 +1,5 @@
+import os
+from pathlib import Path
 # model configs
 
 modalities = 'img,txt,task'
@@ -36,4 +38,7 @@ cube_size = [16, 16, 16]
 hu_range = [-1300, 150]
 data_name = ['cancer_risk']
 task_id = 15
-model_weight = 'demo_data/model_cancer_risk.pth'
+
+
+demo_data_dir = Path(os.environ.get('M3FM_DEMO_DATA_DIR', 'demo_data'))
+model_weight = str(demo_data_dir / 'model_cancer_risk.pth')
